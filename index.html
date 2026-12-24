@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RunZone5 İğneada Longoz Yürüyüşü</title>
+<meta property="og:type" content="website">
+<meta property="og:title" content="RunZone5 İğneada Longoz Yürüyüşü">
+<meta property="og:description" content="17 Ocak 2027, Pazar. Mimaroba'dan otobüsle, yaklaşık 15 km döngü parkur. Program, giyim listesi ve kayıt.">
+<meta property="og:url" content="https://runnzone5.github.io/longoz/">
+<meta property="og:image" content="https://runnzone5.github.io/longoz/kapak.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="tr_TR">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="description" content="17 Ocak 2027, Pazar. İğneada'da longoz ormanı, göl ve deniz aynı rotada. Program, giyim listesi ve kayıt.">
+<link rel="icon" href="ikon.png">
+<link rel="apple-touch-icon" href="ikon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="stil.css">
+<script src="ortak.js"></script>
+<style>
+  .ust { position:relative; background:var(--su); color:#fff; overflow:hidden; }
+  .ust svg { position:absolute; inset:0; width:100%; height:100%; }
+  .ust .ic { position:relative; max-width:1040px; margin:0 auto; padding:24px 20px 150px; }
+  .logo { cursor:pointer; }
+  .ust h1 { font-size:clamp(36px,7.5vw,68px); font-weight:800; letter-spacing:-.02em; max-width:12ch; margin:44px 0 16px; }
+  .ust p { margin:0; font-size:19px; font-weight:500; }
+  .ust .btn { margin-top:26px; }
+  .orta { max-width:1040px; margin:0 auto; padding:0 20px 56px; display:grid; grid-template-columns:minmax(0,1fr) 380px; gap:28px; align-items:start; }
+  .notlar { display:grid; gap:36px; padding-top:36px; }
+  .bilgi { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:14px 28px; margin:16px 0 0; }
+  .bilgi div { border-top:2px solid var(--orman); padding-top:8px; }
+  .bilgi dt { color:var(--soluk); font-size:14px; } .bilgi dd { margin:0; font-weight:600; }
+  .program { list-style:none; margin:16px 0 0; padding:0; }
+  .program li { display:grid; grid-template-columns:118px 1fr; gap:16px; padding:10px 0; border-bottom:1px solid var(--cizgi); }
+  .program b { font-variant-numeric:tabular-nums; }
+  .ikili { display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:32px 28px; }
+  .notlar ul:not(.program) { margin:12px 0 0; padding-left:20px; } .notlar li { margin-bottom:6px; }
+  .kucuk { color:var(--soluk); font-size:14px; }
+  .form { position:sticky; top:20px; margin-top:-90px; box-shadow:0 14px 40px rgba(15,46,42,.18); }
+  .alan { margin-top:16px; }
+  .onay { display:flex; gap:10px; align-items:flex-start; font-weight:500; margin:18px 0; }
+  .onay input { width:22px; min-height:22px; height:22px; flex:none; margin:1px 0 0; accent-color:var(--orman); }
+  @media (max-width:860px) { .orta { grid-template-columns:minmax(0,1fr); } .form { position:relative; top:0; order:-1; margin-top:-70px; } .notlar { padding-top:0; } .program li { grid-template-columns:104px 1fr; } }
+</style>
+</head>
+<body>
+<header class="ust">
+  <svg viewBox="0 0 1200 520" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <defs><g id="agac"></g></defs>
+    <rect width="1200" height="520" fill="#0f2e2a"/><rect y="395" width="1200" height="125" fill="#17453b"/>
+    <use href="#agac"/><use href="#agac" transform="translate(0 790) scale(1 -1)" opacity=".32"/>
+    <path d="M0 395H1200M120 428H380M610 446H900M300 474H560M820 492H1130" stroke="#7fa895" stroke-opacity=".45" stroke-width="2"/>
+  </svg>
+  <div class="ic">
+    <img class="logo" id="logo" alt="RunZone5" src="logo.png">
+    <h1 id="ad">RunZone5 İğneada Longoz Yürüyüşü</h1>
+    <p id="ozet">17 Ocak 2027, Pazar · İğneada, Kırklareli</p>
+    <a class="btn" id="git" href="#form" hidden>Kayıt ol</a>
+  </div>
+</header>
+
+<main class="orta">
+  <div class="notlar" id="notlar"></div>
+  <section class="kutu form" id="form" aria-live="polite"><p style="margin:0">Kayıt bilgileri yükleniyor…</p></section>
+</main>
+
+<script>
+  var V, A;
+
+  // Longoz ormanı çizimi: suyun içinden yükselen gövdeler
+  (function () {
+    var x = [560, 640, 690, 760, 815, 850, 930, 985, 1040, 1085, 1150, 1185, 40, 210, 420], g = '';
+    x.forEach(function (p, i) {
+      var k = 7 + (i * 5) % 13, e = (i % 2 ? 1 : -1) * (6 + i % 7), r = ['#28594c', '#356b5b', '#1f4d41'][i % 3];
+      g += '<path fill="' + r + '" d="M' + (p - k * 1.7) + ' 395Q' + (p - k * .6) + ' 340 ' + (p - k / 2 + e) + ' -10H' + (p + k / 2 + e) + 'Q' + (p + k * .6) + ' 340 ' + (p + k * 1.7) + ' 395Z"/>' +
+        '<path stroke="' + r + '" stroke-width="' + (k / 3) + '" fill="none" d="M' + (p + e / 2) + ' ' + (190 - i * 6) + 'q' + (e * 3) + ' -40 ' + (e * 7) + ' -70"/>';
+    });
+    document.getElementById('agac').innerHTML = g;
+  })();
+
+  function basla(v) {
+  V = v; A = v.ayar;
+  $('ad').textContent = document.title = A.etkinlikAdi;
+  $('ozet').textContent = [A.tarihYazi, A.yer].filter(Boolean).join(' · ');
+
+  function bilgi(liste) {
+    return '<dl class="bilgi">' + liste.filter(function (s) { return s[1]; }).map(function (s) { return '<div><dt>' + s[0] + '</dt><dd>' + esc(s[1]) + '</dd></div>'; }).join('') + '</dl>';
+  }
+  function madde(baslik, metin) {
+    var s = satirlar(metin);
+    return s.length ? '<section><h2>' + baslik + '</h2><ul>' + s.map(function (m) { return '<li>' + esc(m) + '</li>'; }).join('') + '</ul></section>' : '';
+  }
+  var program = satirlar(A.program).map(function (s) {
+    var i = s.indexOf('|');
+    return '<li><b>' + esc(i < 0 ? '' : s.slice(0, i).trim()) + '</b><span>' + esc(s.slice(i + 1).trim()) + '</span></li>';
+  }).join('');
+
+  $('notlar').innerHTML =
+    '<section><h2>Genel bilgi</h2>' + bilgi([['Tarih', A.tarihYazi], ['Yer', A.yer], ['Buluşma', [A.bulusmaYeri, A.bulusmaSaati].filter(Boolean).join(', ')], ['Hareket', A.kalkisSaati], ['Ulaşım', A.ulasim], ['Başlangıç ve bitiş', A.baslangic]]) + '</section>' +
+    '<section><h2>Parkur</h2>' + bilgi([['Mesafe', A.mesafe], ['Zorluk', A.zorluk], ['Tırmanış', A.tirmanis], ['Yükselti', A.yukselti], ['Tempo', A.tempo], ['Süre', A.sure]]) +
+      (A.rotaLink ? '<p><a target="_blank" rel="noopener" href="' + esc(A.rotaLink) + '">Rotayı haritada aç</a><br><span class="kucuk">' + esc(A.rotaNotu) + '</span></p>' : '') + '</section>' +
+    (program ? '<section><h2>Program</h2><p class="kucuk" style="margin:6px 0 0">Saatler yaklaşıktır.</p><ul class="program">' + program + '</ul></section>' : '') +
+    '<div class="ikili">' + madde('Zorunlu giyim', A.giyim) + madde('Çantada olsun', A.canta) + madde('Göreceğimiz yerler', A.gorulecek) + madde('Arazi durumu', A.arazi) + madde('Kayıt kuralları', A.kurallar) + '</div>';
+
+  function formCiz() {
+    if (!V.durum.acik) {
+      $('form').innerHTML = '<h2>' + esc(V.durum.neden) + '</h2><p style="margin-bottom:0">Katılımcı notlarını bu sayfadan okuyabilirsin.</p>';
+      return;
+    }
+    $('git').hidden = false;
+    $('form').innerHTML = '<h2>Kayıt ol</h2><p style="margin:8px 0 0">Katılım ücreti <b>' + esc(para(A.ucret)) + '</b>. Kaydından sonra ödeme bilgilerini göreceksin.</p>' +
+      '<form id="f" novalidate><div class="alan"><label for="fad">Ad soyad</label><input id="fad" autocomplete="name" maxlength="60"></div>' +
+      '<div class="alan"><label for="ftel">WhatsApp numarası</label><input id="ftel" type="tel" inputmode="tel" autocomplete="tel" placeholder="05XX XXX XX XX"></div>' +
+      '<div class="alan"><label for="fmail">E-posta</label><input id="fmail" type="email" autocomplete="email" maxlength="100"></div>' +
+      '<label class="onay"><input type="checkbox" id="fonay"><span>Katılımcı notlarını okudum. Zorunlu giyime uyacağım.</span></label>' +
+      '<button class="btn tam" id="gonder">Kayıt ol</button><p class="mesaj" id="msj" role="alert"></p></form>';
+    $('f').onsubmit = function (e) {
+      e.preventDefault();
+      var b = $('gonder'); b.disabled = true; b.textContent = 'Kaydediliyor…'; mesaj($('msj'));
+      cagir('kayitOl', { ad: $('fad').value, telefon: $('ftel').value, eposta: $('fmail').value, onay: $('fonay').checked })
+        .then(tamam).catch(function (h) { b.disabled = false; b.textContent = 'Kayıt ol'; mesaj($('msj'), h.message); });
+    };
+  }
+
+  function tamam(s) {
+    var k = s.kayit;
+    $('git').hidden = true;
+    $('form').innerHTML = '<h2>Kaydını aldık</h2><p>Yerin, ödemen onaylanınca kesinleşir. ' +
+      (s.eposta ? 'Bu bilgileri e-postana da gönderdik.' : 'E-posta gönderemedik, aşağıdaki sayfayı kaydet.') + '</p>' + odemeHtml(A, k.ucret) +
+      '<button class="btn ikinci tam" id="kop">IBAN\'ı kopyala</button><div style="height:10px"></div>' +
+      '<button class="btn tam" id="ode">Ödemeyi yaptım</button><p class="mesaj" id="msj" role="alert"></p>' +
+      ('<p style="margin-bottom:0"><a href="' + esc(sayfa('bilet.html?id=' + k.id)) + '">Kayıt sayfamı aç</a><br><span class="kucuk">Ödemen onaylanınca biletin bu sayfada görünür.</span></p>');
+    $('kop').onclick = function () { kopyala(A.iban.replace(/\s/g, ''), this); };
+    $('ode').onclick = function () {
+      var b = this; b.disabled = true;
+      cagir('odemeBildir', k.id).then(function () { b.hidden = true; mesaj($('msj'), 'Ödeme bildirimini aldık. Kontrol edip onaylayacağız.', true); })
+        .catch(function (h) { b.disabled = false; mesaj($('msj'), h.message); });
+    };
+    $('form').scrollIntoView({ block: 'center' });
+  }
+  $('git').onclick = function (e) { e.preventDefault(); $('form').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+
+  formCiz();
+  }
+
+  // Logoya 5 kez dokununca admin girişi açılır (şifre sunucuda kontrol edilir)
+  var dokunma = 0;
+  $('logo').onclick = function () { if (++dokunma === 5) location.href = 'admin.html'; };
+
+  function yukle() {
+    cagir('acilis').then(basla).catch(function (h) {
+      $('form').innerHTML = '<h2>Bilgiler yüklenemedi</h2><p>' + esc(h.message) + '</p><button class="btn tam" id="tekrar">Tekrar dene</button>';
+      $('tekrar').onclick = function () { this.disabled = true; this.textContent = 'Yükleniyor…'; yukle(); };
+    });
+  }
+  yukle();
+</script>
+</body>
+</html>

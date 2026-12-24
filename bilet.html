@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Biletim - RunZone5 İğneada Longoz Yürüyüşü</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="ikon.png">
+<link rel="apple-touch-icon" href="ikon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="stil.css">
+<script src="ortak.js"></script>
+<script src="qrcode.js"></script>
+<style>
+  body { min-height:100vh; display:grid; place-items:center; padding:20px; background:var(--su); }
+  .bilet { width:100%; max-width:420px; background:var(--kagit); border-radius:18px; overflow:hidden; }
+  .bas { background:var(--orman); color:#fff; padding:24px; } .bas p { margin:8px 0 0; }
+  .ic { padding:24px; } .ic h2 { overflow-wrap:anywhere; }
+  #qr { margin:20px auto; max-width:260px; } #qr svg { width:100%; height:auto; display:block; }
+</style>
+</head>
+<body>
+<main class="bilet">
+  <div class="bas"><img class="logo" alt="RunZone5" style="margin-bottom:18px" src="logo.png"><h3 id="ad">RunZone5 İğneada Longoz Yürüyüşü</h3><p id="ozet"></p></div>
+  <div class="ic" id="ic"><p style="margin:0">Biletin yükleniyor…</p></div>
+</main>
+<script>
+  var A;
+
+  function ciz(k) {
+    if (!k) { $('ic').innerHTML = '<h2>Bu bilet bulunamadı</h2><p>Bağlantının tamamını kopyaladığından emin ol.</p>'; return; }
+    var h = '<h2>' + esc(k.ad) + '</h2>';
+    if (k.durum === 'İptal') h += '<p>Bu kayıt iptal edildi. Yanlışlık olduğunu düşünüyorsan RunZone5 ekibine yaz.</p>';
+    else if (k.durum === 'Ödendi') h += '<div id="qr"></div><p style="text-align:center;margin:0">' + (k.bindi ? 'Bilet okutuldu, iyi yürüyüşler!' : 'Bu kodu otobüse binerken görevliye göster.') + '</p>';
+    else h += (k.bildirildi ? '<p>Ödeme bildirimini aldık. Kontrol edip onaylayınca biletin bu sayfada görünecek.</p>' : '<p>Yerin, ödemen onaylanınca kesinleşir.</p>') +
+      odemeHtml(A, k.ucret) + '<button class="btn ikinci tam" id="kop">IBAN\'ı kopyala</button>' +
+      (k.bildirildi ? '' : '<div style="height:10px"></div><button class="btn tam" id="ode">Ödemeyi yaptım</button>') + '<p class="mesaj" id="msj" role="alert"></p>';
+    $('ic').innerHTML = h;
+    if ($('kop')) $('kop').onclick = function () { kopyala(A.iban.replace(/\s/g, ''), this); };
+    if ($('ode')) $('ode').onclick = function () {
+      var b = this; b.disabled = true;
+      cagir('odemeBildir', k.id).then(ciz).catch(function (e) { b.disabled = false; mesaj($('msj'), e.message); });
+    };
+    if ($('qr')) {
+      try { var q = qrcode(0, 'M'); q.addData(sayfa('gorevli.html?id=' + k.id)); q.make(); $('qr').innerHTML = q.createSvgTag({ scalable: true, margin: 2 }); }
+      catch (e) { $('qr').textContent = 'QR kod yüklenemedi. Sayfayı yenile.'; }
+    }
+  }
+  cagir('biletGetir', kimlik()).then(function (v) {
+    A = v.ayar;
+    $('ad').textContent = A.etkinlikAdi;
+    $('ozet').textContent = A.tarihYazi + ' · ' + A.bulusmaYeri + ' ' + A.bulusmaSaati;
+    ciz(v.kayit);
+  }).catch(function (h) {
+    $('ic').innerHTML = '<h2>Bilet yüklenemedi</h2><p>' + esc(h.message) + '</p><button class="btn tam" id="tekrar">Tekrar dene</button>';
+    $('tekrar').onclick = function () { location.reload(); };
+  });
+</script>
+</body>
+</html>

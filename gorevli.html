@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Biniş kontrolü - RunZone5</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="ikon.png">
+<link rel="apple-touch-icon" href="ikon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="stil.css">
+<script src="ortak.js"></script>
+<style>
+  body { min-height:100vh; display:grid; place-items:center; padding:20px; }
+  main { width:100%; max-width:420px; }
+  .durum { font-weight:700; padding:12px 14px; border-radius:10px; color:#fff; margin:16px 0; }
+</style>
+</head>
+<body>
+<main class="kutu" id="ic"><p>Yükleniyor…</p></main>
+<script>
+  var V = { id: kimlik() };
+  function girisCiz(uyari) {
+    $('ic').innerHTML = '<h2>Biniş kontrolü</h2><form id="f"><p><label for="s">Görevli şifresi</label><input id="s" type="password" autocomplete="current-password"></p><button class="btn tam" id="b">Giriş yap</button><p class="mesaj" id="msj" role="alert"></p></form>';
+    mesaj($('msj'), uyari);
+    $('f').onsubmit = function (e) {
+      e.preventDefault(); $('b').disabled = true;
+      cagir('giris', $('s').value).then(function (o) { Oturum.yaz(o.anahtar); sorgula(); })
+        .catch(function (h) { $('b').disabled = false; mesaj($('msj'), h.message); });
+    };
+  }
+  function hata(e) {
+    if (Oturum.bitti(e)) return girisCiz();
+    $('ic').innerHTML = '<div class="durum" style="background:var(--kotu)">' + esc(e.message) + '</div>';
+  }
+  function sorgula() { cagir('binisSorgu', Oturum.al(), V.id).then(function (k) { ciz(k); }).catch(hata); }
+  function ciz(k, yeni) {
+    var h = '<h2>' + esc(k.ad) + '</h2>', renk = 'var(--iyi)', yazi = 'Ödeme onaylı', izin = !k.binis && k.durum !== 'İptal';
+    if (k.durum === 'İptal') { renk = 'var(--kotu)'; yazi = 'Kayıt iptal edilmiş'; }
+    else if (yeni) yazi = 'Biniş onaylandı';
+    else if (k.binis) { renk = 'var(--kotu)'; yazi = 'Bu bilet daha önce okutulmuş: ' + k.binis; }
+    else if (k.durum !== 'Ödendi') { renk = 'var(--uyari)'; yazi = 'Ödeme henüz onaylanmamış'; }
+    $('ic').innerHTML = h + '<div class="durum" style="background:' + renk + '">' + esc(yazi) + '</div>' + (izin ? '<button class="btn tam" id="b">Binişi onayla</button>' : '');
+    if ($('b')) $('b').onclick = function () { this.disabled = true; cagir('binisGuncelle', Oturum.al(), V.id, true).then(function (s) { ciz(s, true); }).catch(hata); };
+  }
+  if (Oturum.al()) sorgula(); else girisCiz();
+</script>
+</body>
+</html>
