@@ -11,7 +11,7 @@ a { color:var(--ates); }
 .btn:disabled { opacity:.55; cursor:default; }
 .btn.ikinci { background:transparent; color:var(--orman); border:1.5px solid var(--orman); }
 .tam { width:100%; }
-.logo { display:block; width:176px; height:auto; padding:10px 12px; background:#fff; border-radius:12px; }
+.logo { display:block; width:200px; height:auto; }
 label { display:block; font-weight:600; font-size:15px; margin-bottom:6px; }
 input,select,textarea { width:100%; min-height:46px; padding:10px 12px; border:1.5px solid #9fb0a5; border-radius:10px; background:#fff; color:var(--yazi); font:500 16px Figtree,sans-serif; }
 textarea { min-height:120px; line-height:1.5; resize:vertical; }
