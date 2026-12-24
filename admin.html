@@ -30,6 +30,7 @@
   .izgara { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:16px 20px; } .genis { grid-column:1/-1; }
   .kaydet { position:sticky; bottom:0; background:var(--saz); padding:14px 0; display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; border-top:1px solid var(--cizgi); } .kaydet .mesaj { margin:0; }
   .gider { display:flex; justify-content:space-between; gap:16px; align-items:center; padding:12px 0; border-bottom:1px solid var(--cizgi); }
+  .uyari { display:flex; flex-wrap:wrap; gap:10px 16px; align-items:center; justify-content:space-between; background:#fdf1d8; border:1px solid #e6c77f; border-radius:14px; padding:14px 18px; margin-bottom:20px; } .uyari p { margin:0; } .uyari .btn { min-height:40px; padding:6px 14px; font-size:15px; }
   .giris { max-width:400px; margin:12vh auto 0; }
   @media (max-width:820px) { .kisi { grid-template-columns:minmax(0,1fr); } }
 </style>
@@ -37,7 +38,7 @@
 <body>
 <div class="sar" id="kok"><p>Yükleniyor…</p></div>
 <script>
-  var D = null, sekme = 'kayit', ara = '';
+  var D = null, sekme = 'kayit', ara = '', geciken = false;
 
   function girisCiz(uyari) {
     $('kok').innerHTML = '<div class="kutu giris"><img class="logo" alt="RunZone5" style="margin:0 auto 18px" src="logo.png"><h2>Admin girişi</h2><form id="f"><p><label for="s">Admin şifresi</label><input id="s" type="password" autocomplete="current-password"></p><button class="btn tam" id="b">Giriş yap</button><p class="mesaj" id="gm" role="alert"></p></form></div>';
@@ -79,29 +80,39 @@
   function kayitCiz() {
     var t = toplam();
     $('alan').innerHTML = ozet([['Kayıt', t.kayit + (D.kontenjan ? ' / ' + D.kontenjan : '')], ['Ödeyen', t.odeyen], ['Bekleyen', t.bekleyen], ['Otobüse binen', t.binen], ['Toplanan', para(t.kasa)]]) +
-      '<p class="mesaj" id="msj" role="alert"></p><div class="kutu"><label for="ara">Ad veya telefon ara</label><input id="ara" type="search"><div id="liste"></div></div>';
+      gecikenHtml() + '<p class="mesaj" id="msj" role="alert"></p><div class="kutu"><label for="ara">Ad veya telefon ara</label><input id="ara" type="search"><div id="liste"></div></div>';
+    if ($('gec')) $('gec').onclick = function () { geciken = !geciken; kayitCiz(); };
     $('ara').value = ara;
     $('ara').oninput = function () { ara = this.value; listeCiz(); };
     listeCiz();
   }
 
+  // Ödemesi gecikenler: henüz hatırlatılmayanlar önce sayılır
+  function gecikenHtml() {
+    var g = D.kayitlar.filter(function (k) { return k.gecikti; }), y = g.filter(function (k) { return !k.sonHatirlatma; }).length;
+    if (!g.length) { geciken = false; return ''; }
+    return '<div class="uyari"><p><b>' + g.length + ' kişinin ödemesi gecikti.</b> ' + (y ? y + ' kişiye henüz hatırlatma yapılmadı.' : 'Hepsine hatırlatma yapıldı.') + '</p><button class="btn' + (geciken ? ' ikinci' : '') + '" id="gec">' + (geciken ? 'Tüm kayıtları göster' : 'Gecikenleri göster') + '</button></div>';
+  }
+
   function listeCiz() {
     var a = ara.toLocaleUpperCase('tr-TR').trim(), no = ara.replace(/\D/g, '');
-    var l = D.kayitlar.filter(function (k) { return !a || k.ad.indexOf(a) >= 0 || (no && k.telefon.indexOf(no) >= 0); })
-      .sort(function (x, y) { return x.ad.localeCompare(y.ad, 'tr'); });
+    var l = D.kayitlar.filter(function (k) { return !geciken || k.gecikti; }).filter(function (k) { return !a || k.ad.indexOf(a) >= 0 || (no && k.telefon.indexOf(no) >= 0); })
+      .sort(function (x, y) { return (geciken ? !!x.sonHatirlatma - !!y.sonHatirlatma : 0) || x.ad.localeCompare(y.ad, 'tr'); });
     $('liste').innerHTML = l.length ? l.map(function (k) {
       var wp = 'https:' + '/' + '/wa.me/90' + k.telefon.slice(1) + '?text=', od = k.durum === 'Ödendi', ip = k.durum === 'İptal';
       return '<div class="kisi' + (ip ? ' iptal' : '') + '" data-id="' + esc(k.id) + '"><div><b>' + esc(k.ad) + '</b>' +
-        (k.binis ? ' <span class="isaret iyi">Bindi</span>' : '') + (k.durum === 'Bekliyor' && k.bildirim ? ' <span class="isaret">Ödeme bildirdi</span>' : '') +
-        '<p>' + esc(k.telefon) + ' · ' + esc(k.eposta) + '</p><p>' + esc(k.zaman) + ' · ' + esc(para(k.ucret)) + (k.epostaDurumu === 'Gönderilemedi' ? ' · E-posta gönderilemedi' : '') + '</p></div>' +
+        (k.binis ? ' <span class="isaret iyi">Bindi</span>' : '') + (k.durum === 'Bekliyor' && k.bildirim ? ' <span class="isaret">Ödeme bildirdi</span>' : '') + (k.gecikti ? ' <span class="isaret">' + k.gun + ' gündür ödeme yok</span>' : '') +
+        '<p>' + esc(k.telefon) + ' · ' + esc(k.eposta) + '</p><p>' + esc(k.zaman) + ' · ' + esc(para(k.ucret)) + (k.epostaDurumu === 'Gönderilemedi' ? ' · E-posta gönderilemedi' : '') + '</p>' + (k.sonHatirlatma && k.durum === 'Bekliyor' ? '<p>Son hatırlatma: ' + esc(k.sonHatirlatma) + '</p>' : '') + '</div>' +
         '<select aria-label="Ödeme durumu">' + ['Bekliyor', 'Ödendi', 'İptal'].map(function (d) { return '<option' + (d === k.durum ? ' selected' : '') + '>' + d + '</option>'; }).join('') + '</select>' +
-        '<div class="islem"><a class="btn ikinci' + (od || ip ? ' kapali' : '') + '" target="_blank" rel="noopener" href="' + esc(wp + encodeURIComponent(k.hatirlatma)) + '">Hatırlat</a>' +
+        '<div class="islem"><a data-h class="btn' + (k.gecikti && !k.sonHatirlatma ? '' : ' ikinci') + (od || ip ? ' kapali' : '') + '" target="_blank" rel="noopener" href="' + esc(wp + encodeURIComponent(k.hatirlatma)) + '">Hatırlat</a>' +
         '<a class="btn' + (od ? '' : ' kapali') + '" target="_blank" rel="noopener" href="' + esc(wp + encodeURIComponent(k.bilet)) + '">Bilet gönder</a>' +
         '<button class="btn ikinci' + (ip ? ' kapali' : '') + '">' + (k.binis ? 'Binişi geri al' : 'Bindi işaretle') + '</button></div></div>';
     }).join('') : '<p>' + (D.kayitlar.length ? 'Aramana uyan kayıt yok.' : 'Henüz kayıt yok. Kayıtları Etkinlik Ayarları bölümünden açabilirsin.') + '</p>';
     $('liste').querySelectorAll('.kisi').forEach(function (el) {
       var k = D.kayitlar.find(function (x) { return x.id === el.dataset.id; });
       el.querySelector('select').onchange = function () { this.disabled = true; yap(cagir('odemeGuncelle', Oturum.al(), k.id, this.value), k.ad + ': ' + this.value); };
+      // WhatsApp yeni sekmede açılır, hatırlatma tarihi de kayda yazılır
+      el.querySelector('[data-h]').onclick = function () { yap(cagir('hatirlatmaKaydet', Oturum.al(), k.id), k.ad + ' için WhatsApp mesajı açıldı.'); };
       el.querySelector('button').onclick = function () {
         this.disabled = true;
         yap(cagir('binisGuncelle', Oturum.al(), k.id, !k.binis).then(function () { return cagir('adminVeri', Oturum.al()); }), k.binis ? 'Biniş geri alındı.' : k.ad + ' bindi.');
@@ -114,7 +125,7 @@
     D.ayarlar.forEach(function (s) { if (bolum.indexOf(s.bolum) < 0) bolum.push(s.bolum); });
     var tur = { sayi: 'text" inputmode="numeric', tarih: 'date', saat: 'time', link: 'url' };
     $('alan').innerHTML = '<form id="af" novalidate>' + bolum.map(function (b) {
-      return '<fieldset class="kutu"><legend>' + esc(b) + '</legend>' + (b === 'Mesajlar' ? '<p style="margin:0 0 16px">Şu alanlar kendiliğinden dolar: {ad} {etkinlik} {tarih} {bulusma} {kalkis} {ucret} {alici} {iban} {link}</p>' : '') + '<div class="izgara">' +
+      return '<fieldset class="kutu"><legend>' + esc(b) + '</legend>' + (b === 'Mesajlar' ? '<p style="margin:0 0 16px">Şu alanlar kendiliğinden dolar: {ad} {etkinlik} {tarih} {bulusma} {kalkis} {ucret} {alici} {iban} {link} {gun}</p>' : '') + '<div class="izgara">' +
         D.ayarlar.filter(function (s) { return s.bolum === b; }).map(function (s) {
           var id = 'a_' + s.anahtar, l = '<label for="' + id + '">' + esc(s.etiket) + '</label>';
           if (s.tur === 'secim') return '<div>' + l + '<select id="' + id + '"><option' + (s.deger !== 'Açık' ? ' selected' : '') + '>Kapalı</option><option' + (s.deger === 'Açık' ? ' selected' : '') + '>Açık</option></select></div>';
