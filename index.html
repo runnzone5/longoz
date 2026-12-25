@@ -100,7 +100,7 @@
   }).join('');
 
   $('notlar').innerHTML =
-    '<section><h2>Genel bilgi</h2>' + bilgi([['Tarih', A.tarihYazi], ['Yer', A.yer], ['Buluşma', [A.bulusmaYeri, A.bulusmaSaati].filter(Boolean).join(', ')], ['Hareket', A.kalkisSaati], ['Ulaşım', A.ulasim], ['Başlangıç ve bitiş', A.baslangic]]) + '</section>' +
+    '<section><h2>Genel bilgi</h2>' + bilgi([['Tarih', A.tarihYazi], ['Yer', A.yer], ['Buluşma', [A.bulusmaYeri, A.bulusmaSaati].filter(Boolean).join(', ')], ['Hareket', A.kalkisSaati], ['Ulaşım', A.ulasim], ['Başlangıç ve bitiş', A.baslangic], ['Katılım yaşı', A.katilimYasi]]) + '</section>' +
     '<section><h2>Parkur</h2>' + bilgi([['Mesafe', A.mesafe], ['Zorluk', A.zorluk], ['Tırmanış', A.tirmanis], ['Yükselti', A.yukselti], ['Tempo', A.tempo], ['Süre', A.sure]]) +
       (A.rotaLink ? '<p><a target="_blank" rel="noopener" href="' + esc(A.rotaLink) + '">Rotayı haritada aç</a><br><span class="kucuk">' + esc(A.rotaNotu) + '</span></p>' : '') + '</section>' +
     (program ? '<section><h2>Program</h2><p class="kucuk" style="margin:6px 0 0">Saatler yaklaşıktır.</p><ul class="program">' + program + '</ul></section>' : '') +
@@ -113,10 +113,11 @@
     }
     $('git').hidden = false;
     $('form').innerHTML = '<h2>Kayıt ol</h2><p style="margin:8px 0 0">Katılım ücreti <b>' + esc(para(A.ucret)) + '</b>. Kaydından sonra ödeme bilgilerini göreceksin.</p>' +
+      (A.katilimYasi ? '<p style="margin:8px 0 0"><b>Katılım yaşı:</b> ' + esc(A.katilimYasi) + '</p>' : '') +
       '<form id="f" novalidate><div class="alan"><label for="fad">Ad soyad</label><input id="fad" autocomplete="name" maxlength="60"></div>' +
       '<div class="alan"><label for="ftel">WhatsApp numarası</label><input id="ftel" type="tel" inputmode="tel" autocomplete="tel" placeholder="05XX XXX XX XX"></div>' +
       '<div class="alan"><label for="fmail">E-posta</label><input id="fmail" type="email" autocomplete="email" maxlength="100"></div>' +
-      '<label class="onay"><input type="checkbox" id="fonay"><span>Katılımcı notlarını okudum. Zorunlu giyime uyacağım.</span></label>' +
+      '<label class="onay"><input type="checkbox" id="fonay"><span>Katılımcı notlarını okudum. ' + (A.katilimYasi ? 'Yaş şartını ve zorunlu giyimi kabul ediyorum.' : 'Zorunlu giyime uyacağım.') + '</span></label>' +
       '<button class="btn tam" id="gonder">Kayıt ol</button><p class="mesaj" id="msj" role="alert"></p></form>';
     $('f').onsubmit = function (e) {
       e.preventDefault();
