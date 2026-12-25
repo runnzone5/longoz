@@ -17,18 +17,27 @@
   body { min-height:100vh; display:grid; place-items:center; padding:20px; }
   main { width:100%; max-width:420px; }
   .durum { font-weight:700; padding:12px 14px; border-radius:10px; color:#fff; margin:16px 0; }
+  body { align-content:center; gap:14px; }
+  .dol { width:100%; max-width:420px; padding:16px 22px 18px; }
+  .dol p { display:flex; justify-content:space-between; align-items:baseline; gap:12px; margin:0; color:var(--soluk); font-size:15px; }
+  .dol b { font:800 30px/1.1 'Bricolage Grotesque',sans-serif; color:var(--yazi); white-space:nowrap; }
+  .dol .tamam { color:var(--iyi); font-weight:700; }
+  .cubuk { height:10px; margin-top:10px; border-radius:5px; background:var(--cizgi); overflow:hidden; } .cubuk i { display:block; height:100%; width:0; background:var(--iyi); transition:width .4s; }
+  .dol small { display:block; margin-top:8px; color:var(--uyari); font-size:14px; }
   .kam { position:relative; aspect-ratio:1; background:var(--su); border-radius:12px; overflow:hidden; }
   .kam video { width:100%; height:100%; object-fit:cover; display:block; }
   .kam i { position:absolute; inset:14%; border:3px solid #fff; border-radius:14px; box-shadow:0 0 0 999px rgba(15,46,42,.38); }
 </style>
 </head>
 <body>
+<section class="kutu dol" id="dol" hidden><p>Otobüste <span id="dBek"></span></p><b id="dSayi"></b><div class="cubuk"><i id="dCub"></i></div><small id="dNot" hidden>Bağlantı yok, sayı güncel olmayabilir.</small></section>
 <main class="kutu" id="ic" aria-live="polite"><p>Yükleniyor…</p></main>
 <script>
   var V = { id: kimlik() }, akis = null, zaman = 0, acilis = 0, son = '', sonAn = 0;
+  var ARALIK = 8000, yokla = 0, islem = 0, sira = 0, sonSira = 0;
 
   function girisCiz(uyari) {
-    kapat();
+    kapat(); dolulukDur();
     $('ic').innerHTML = '<h2>Biniş kontrolü</h2><form id="f"><p><label for="s">Görevli şifresi</label><input id="s" type="password" autocomplete="current-password"></p><button class="btn tam" id="b">Giriş yap</button><p class="mesaj" id="msj" role="alert"></p></form>';
     mesaj($('msj'), uyari);
     $('f').onsubmit = function (e) {
@@ -37,7 +46,36 @@
         .catch(function (h) { $('b').disabled = false; mesaj($('msj'), h.message); });
     };
   }
-  function basla() { if (V.id) sorgula(); else okut(); }
+  function basla() { if (V.id) sorgula(); else okut(); dolulukSor(); }
+
+  /* Otobüs doluluğu: tüm görevlilerin onayları tabloda toplanır, her telefon aynı sayıyı gösterir */
+  function doluluk(d, no) {
+    if (!d || no < sonSira) return; // Geç gelen eski yanıt yeni sayının üzerine yazmasın
+    sonSira = no;
+    var kalan = d.toplam - d.binen;
+    $('dol').hidden = false;
+    $('dSayi').textContent = d.binen + ' / ' + d.toplam;
+    $('dBek').textContent = !d.toplam ? 'Kayıt yok' : kalan ? kalan + ' kişi bekleniyor' : 'Herkes bindi';
+    $('dBek').className = d.toplam && !kalan ? 'tamam' : '';
+    $('dCub').style.width = (d.toplam ? d.binen / d.toplam * 100 : 0) + '%';
+    $('dNot').hidden = true;
+  }
+  function dolulukSor() {
+    clearTimeout(yokla);
+    if (document.hidden) return;
+    var no = ++sira, tur = function () { clearTimeout(yokla); yokla = setTimeout(dolulukSor, ARALIK); };
+    if (islem) return tur(); // Okutma veya onay sürerken onun yanıtı zaten sayıyı getirir
+    cagir('binisDurum', Oturum.al()).then(function (d) { if (!islem) doluluk(d, no); tur(); }).catch(function (e) {
+      if (Oturum.bitti(e)) return girisCiz();
+      $('dNot').hidden = false; tur();
+    });
+  }
+  function dolulukDur() { clearTimeout(yokla); sonSira = ++sira; $('dol').hidden = true; }
+  // Bilet işlemi: yanıtla birlikte güncel doluluk da gelir
+  function biletCagir(ad, deger) {
+    islem++;
+    return cagir(ad, Oturum.al(), V.id, deger).then(function (k) { islem--; doluluk(k.doluluk, ++sira); return k; }, function (e) { islem--; throw e; });
+  }
 
   /* Bilet sonucu */
   function siradaki(ikinci) { return '<button class="btn tam' + (ikinci ? ' ikinci' : '') + '" id="sira" style="margin-top:12px">Sıradaki bileti okut</button>'; }
@@ -50,7 +88,7 @@
   function sorgula() {
     kapat();
     $('ic').innerHTML = '<h2>Bilet kontrolü</h2><p style="margin-bottom:0">Bilet kontrol ediliyor…</p>';
-    cagir('binisSorgu', Oturum.al(), V.id).then(function (k) { ciz(k); }).catch(hata);
+    biletCagir('binisSorgu').then(function (k) { ciz(k); }).catch(hata);
   }
   function ciz(k, yeni) {
     var renk = 'var(--iyi)', yazi = 'Ödeme onaylı', izin = !k.binis && k.durum !== 'İptal';
@@ -63,7 +101,7 @@
     $('sira').onclick = okut;
     if ($('b')) $('b').onclick = function () {
       this.disabled = true; $('sira').disabled = true; this.textContent = 'Onaylanıyor…';
-      cagir('binisGuncelle', Oturum.al(), V.id, true).then(function (s) { ciz(s, true); }).catch(hata);
+      biletCagir('binisGuncelle', true).then(function (s) { ciz(s, true); }).catch(hata);
     };
   }
 
@@ -118,6 +156,7 @@
     return true;
   }
   document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && !$('s')) dolulukSor();
     if (!$('vid')) return;
     if (document.hidden) kapat(); else if (!akis) kamera();
   });
