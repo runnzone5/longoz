@@ -12,40 +12,117 @@
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="stil.css?v=2">
 <script src="ortak.js"></script>
+<script src="jsqr.js"></script>
 <style>
   body { min-height:100vh; display:grid; place-items:center; padding:20px; }
   main { width:100%; max-width:420px; }
   .durum { font-weight:700; padding:12px 14px; border-radius:10px; color:#fff; margin:16px 0; }
+  .kam { position:relative; aspect-ratio:1; background:var(--su); border-radius:12px; overflow:hidden; }
+  .kam video { width:100%; height:100%; object-fit:cover; display:block; }
+  .kam i { position:absolute; inset:14%; border:3px solid #fff; border-radius:14px; box-shadow:0 0 0 999px rgba(15,46,42,.38); }
 </style>
 </head>
 <body>
-<main class="kutu" id="ic"><p>Yükleniyor…</p></main>
+<main class="kutu" id="ic" aria-live="polite"><p>Yükleniyor…</p></main>
 <script>
-  var V = { id: kimlik() };
+  var V = { id: kimlik() }, akis = null, zaman = 0, acilis = 0, son = '', sonAn = 0;
+
   function girisCiz(uyari) {
+    kapat();
     $('ic').innerHTML = '<h2>Biniş kontrolü</h2><form id="f"><p><label for="s">Görevli şifresi</label><input id="s" type="password" autocomplete="current-password"></p><button class="btn tam" id="b">Giriş yap</button><p class="mesaj" id="msj" role="alert"></p></form>';
     mesaj($('msj'), uyari);
     $('f').onsubmit = function (e) {
       e.preventDefault(); $('b').disabled = true;
-      cagir('giris', $('s').value).then(function (o) { Oturum.yaz(o.anahtar); sorgula(); })
+      cagir('giris', $('s').value).then(function (o) { Oturum.yaz(o.anahtar); basla(); })
         .catch(function (h) { $('b').disabled = false; mesaj($('msj'), h.message); });
     };
   }
+  function basla() { if (V.id) sorgula(); else okut(); }
+
+  /* Bilet sonucu */
+  function siradaki(ikinci) { return '<button class="btn tam' + (ikinci ? ' ikinci' : '') + '" id="sira" style="margin-top:12px">Sıradaki bileti okut</button>'; }
   function hata(e) {
     if (Oturum.bitti(e)) return girisCiz();
-    $('ic').innerHTML = '<div class="durum" style="background:var(--kotu)">' + esc(e.message) + '</div>';
+    kapat();
+    $('ic').innerHTML = '<h2>Bilet kontrolü</h2><div class="durum" style="background:var(--kotu)">' + esc(e.message) + '</div>' + siradaki();
+    $('sira').onclick = okut;
   }
-  function sorgula() { cagir('binisSorgu', Oturum.al(), V.id).then(function (k) { ciz(k); }).catch(hata); }
+  function sorgula() {
+    kapat();
+    $('ic').innerHTML = '<h2>Bilet kontrolü</h2><p style="margin-bottom:0">Bilet kontrol ediliyor…</p>';
+    cagir('binisSorgu', Oturum.al(), V.id).then(function (k) { ciz(k); }).catch(hata);
+  }
   function ciz(k, yeni) {
-    var h = '<h2>' + esc(k.ad) + '</h2>', renk = 'var(--iyi)', yazi = 'Ödeme onaylı', izin = !k.binis && k.durum !== 'İptal';
+    var renk = 'var(--iyi)', yazi = 'Ödeme onaylı', izin = !k.binis && k.durum !== 'İptal';
     if (k.durum === 'İptal') { renk = 'var(--kotu)'; yazi = 'Kayıt iptal edilmiş'; }
     else if (yeni) yazi = 'Biniş onaylandı';
     else if (k.binis) { renk = 'var(--kotu)'; yazi = 'Bu bilet daha önce okutulmuş: ' + k.binis; }
     else if (k.durum !== 'Ödendi') { renk = 'var(--uyari)'; yazi = 'Ödeme henüz onaylanmamış'; }
-    $('ic').innerHTML = h + '<div class="durum" style="background:' + renk + '">' + esc(yazi) + '</div>' + (izin ? '<button class="btn tam" id="b">Binişi onayla</button>' : '');
-    if ($('b')) $('b').onclick = function () { this.disabled = true; cagir('binisGuncelle', Oturum.al(), V.id, true).then(function (s) { ciz(s, true); }).catch(hata); };
+    $('ic').innerHTML = '<h2>' + esc(k.ad) + '</h2><div class="durum" role="status" style="background:' + renk + '">' + esc(yazi) + '</div>' +
+      (izin ? '<button class="btn tam" id="b">Binişi onayla</button>' : '') + siradaki(izin);
+    $('sira').onclick = okut;
+    if ($('b')) $('b').onclick = function () {
+      this.disabled = true; $('sira').disabled = true; this.textContent = 'Onaylanıyor…';
+      cagir('binisGuncelle', Oturum.al(), V.id, true).then(function (s) { ciz(s, true); }).catch(hata);
+    };
   }
-  if (Oturum.al()) sorgula(); else girisCiz();
+
+  /* Sayfa içi QR okuyucu */
+  function okut() {
+    kapat();
+    son = V.id; sonAn = Date.now(); V.id = '';
+    history.replaceState(null, '', location.pathname); // Sayfa yenilenirse eski bilete değil okuyucuya dönsün
+    $('ic').innerHTML = '<h2>Bilet okut</h2><p style="margin:8px 0 14px">Katılımcının QR kodunu çerçevenin içine getir.</p>' +
+      '<div class="kam"><video id="vid" playsinline muted autoplay></video><i></i></div><p class="mesaj" id="msj" role="alert"></p>';
+    kamera();
+  }
+  function kapat() {
+    acilis++; clearTimeout(zaman);
+    if (akis) akis.getTracks().forEach(function (t) { t.stop(); });
+    akis = null;
+  }
+  function kamera() {
+    var bu = ++acilis;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return kameraYok();
+    navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'environment', width: { ideal: 1280 } } }).then(function (s) {
+      if (bu !== acilis || !$('vid')) { s.getTracks().forEach(function (t) { t.stop(); }); return; }
+      akis = s; $('vid').srcObject = s;
+      var o = $('vid').play(); if (o && o.catch) o.catch(function () {});
+      tara();
+    }).catch(function () { if (bu === acilis) kameraYok(); });
+  }
+  function kameraYok() {
+    $('ic').innerHTML = '<h2>Kamera açılamadı</h2><p>Tarayıcının kamera iznini açıp tekrar dene. Olmazsa bileti telefonun kendi kamerasıyla okut, bu sayfa yine açılır.</p><button class="btn tam" id="tk">Tekrar dene</button>';
+    $('tk').onclick = okut;
+  }
+  var tuval = document.createElement('canvas'), cz = tuval.getContext('2d', { willReadFrequently: true });
+  function tara() {
+    var v = $('vid');
+    if (!akis || !v) return;
+    if (v.readyState >= 2 && v.videoWidth) {
+      var o = Math.min(1, 720 / Math.max(v.videoWidth, v.videoHeight));
+      tuval.width = Math.round(v.videoWidth * o); tuval.height = Math.round(v.videoHeight * o);
+      cz.drawImage(v, 0, 0, tuval.width, tuval.height);
+      var g = cz.getImageData(0, 0, tuval.width, tuval.height), q = jsQR(g.data, g.width, g.height, { inversionAttempts: 'dontInvert' });
+      if (q && q.data && okundu(q.data)) return;
+    }
+    zaman = setTimeout(tara, 120);
+  }
+  function okundu(metin) {
+    var m = metin.match(/[?&](?:id|qr)=([0-9a-f]{8}-[0-9a-f-]{27})(?:&|$)/i);
+    if (!m) { mesaj($('msj'), 'Bu kod bir Longoz bileti değil.'); return false; }
+    if (m[1] === son && Date.now() - sonAn < 4000) return false; // Az önceki bilet hâlâ kameranın önünde
+    V.id = m[1];
+    if (navigator.vibrate) navigator.vibrate(60);
+    sorgula();
+    return true;
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (!$('vid')) return;
+    if (document.hidden) kapat(); else if (!akis) kamera();
+  });
+
+  if (Oturum.al()) basla(); else girisCiz();
 </script>
 </body>
 </html>
